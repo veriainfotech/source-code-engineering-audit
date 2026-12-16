@@ -70,7 +70,8 @@ Claim the directory before any expensive analysis. Run each command as its own c
       `TIME` for the first and `000` for the second.
    2. `mkdir -p REPORT_DIR/runs`, then `mkdir REPORT_DIR/runs/<HHMMSS>-<run-id>` (no `-p`). If that name exists, add
       `-2`, `-3` and so on before the run number.
-   3. `mv -n REPORT_DIR/[0-9][0-9]-*.md REPORT_DIR/runs/<HHMMSS>-<run-id>/`
+   3. `mv REPORT_DIR/[0-9][0-9]-*.md REPORT_DIR/runs/<HHMMSS>-<run-id>/` (the directory was just created, so it is empty
+      and nothing can be replaced)
    4. List `REPORT_DIR`. If any `NN-*.md` file is still there, stop and name it. Never write over it, and never use
       `rm` or `mv -f` to get past it.
 5. Immediately write `REPORT_DIR/00-index.md` with `audit_status: in_progress`. If the directory or this file cannot be
