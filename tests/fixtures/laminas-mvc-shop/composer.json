@@ -1,0 +1,15 @@
+{
+  "name": "acme/shop",
+  "require": {
+    "php": "^8.2",
+    "laminas/laminas-mvc": "^3.7",
+    "laminas/laminas-db": "^2.20",
+    "laminas/laminas-servicemanager": "^3.22"
+  },
+  "autoload": {
+    "psr-4": {
+      "Catalog\\": "module/Catalog/src/",
+      "Order\\": "module/Order/src/"
+    }
+  }
+}

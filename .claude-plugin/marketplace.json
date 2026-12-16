@@ -1,0 +1,14 @@
+{
+  "name": "voltan-engineering",
+  "description": "Backend engineering audit tooling for Claude Code",
+  "owner": {
+    "name": "voltan"
+  },
+  "plugins": [
+    {
+      "name": "source-code-engineering-audit",
+      "source": "./",
+      "description": "Evidence-based, read-only engineering audits for backend source code."
+    }
+  ]
+}

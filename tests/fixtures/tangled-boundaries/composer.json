@@ -1,0 +1,10 @@
+{
+  "name": "acme/fulfilment",
+  "description": "Fulfilment backend",
+  "require": {
+    "php": "^8.3",
+    "mezzio/mezzio": "^3.19",
+    "laminas/laminas-servicemanager": "^3.22"
+  },
+  "autoload": { "psr-4": { "Fulfilment\\": "src/" } }
+}
