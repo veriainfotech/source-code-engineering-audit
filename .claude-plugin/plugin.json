@@ -1,9 +1,18 @@
 {
   "name": "source-code-engineering-audit",
-  "version": "0.1.0",
-  "description": "Evidence-based, read-only engineering audits for backend source code (PHP: Laminas MVC, Mezzio; Node.js: NestJS). Phase 1 ships the architecture audit.",
+  "displayName": "Source Code Engineering Audit",
+  "version": "0.4.0",
+  "description": "Evidence-based, read-only source code engineering audit and re-audit for PHP and Node.js backends, with validated findings and unified English Markdown reports.",
   "author": {
-    "name": "voltan"
+    "name": "veria"
   },
-  "keywords": ["audit", "architecture", "backend", "php", "laminas", "mezzio", "nodejs", "nestjs", "typescript"]
+  "keywords": [
+    "audit",
+    "engineering",
+    "architecture",
+    "backend",
+    "php",
+    "nodejs",
+    "typescript"
+  ]
 }

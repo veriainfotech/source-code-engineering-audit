@@ -1,7 +1,10 @@
 {
   "name": "billing-api",
   "private": true,
-  "scripts": { "start": "nest start", "migration:run": "typeorm migration:run" },
+  "scripts": {
+    "start": "nest start",
+    "migration:run": "typeorm migration:run"
+  },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
     "@nestjs/core": "^11.0.0",
@@ -10,5 +13,7 @@
     "typeorm": "^0.3.20",
     "reflect-metadata": "^0.2.0"
   },
-  "devDependencies": { "typescript": "^5.6.0" }
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
 }

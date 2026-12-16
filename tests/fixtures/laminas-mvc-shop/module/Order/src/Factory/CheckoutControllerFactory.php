@@ -1,4 +1,5 @@
 <?php
+
 namespace Order\Factory;
 
 use Laminas\Db\Adapter\AdapterInterface;

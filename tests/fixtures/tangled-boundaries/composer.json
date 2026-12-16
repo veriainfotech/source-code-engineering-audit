@@ -6,5 +6,9 @@
     "mezzio/mezzio": "^3.19",
     "laminas/laminas-servicemanager": "^3.22"
   },
-  "autoload": { "psr-4": { "Fulfilment\\": "src/" } }
+  "autoload": {
+    "psr-4": {
+      "Fulfilment\\": "src/"
+    }
+  }
 }

@@ -1,4 +1,5 @@
 <?php
+
 namespace Catalog\Factory;
 
 use Catalog\Repository\DbProductRepository;

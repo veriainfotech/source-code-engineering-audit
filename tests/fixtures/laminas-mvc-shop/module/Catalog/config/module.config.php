@@ -1,4 +1,5 @@
 <?php
+
 namespace Catalog;
 
 use Laminas\Router\Http\Literal;

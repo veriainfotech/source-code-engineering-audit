@@ -1,11 +1,14 @@
 <?php
+
 namespace Order\Service;
 
 use Psr\Container\ContainerInterface;
 
 class ReceiptService
 {
-    public function __construct(private ContainerInterface $container) {}
+    public function __construct(private ContainerInterface $container)
+    {
+    }
 
     public function build(int $customerId, int $totalCents): array
     {

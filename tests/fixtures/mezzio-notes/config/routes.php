@@ -1,4 +1,5 @@
 <?php
+
 use Mezzio\Application;
 use Mezzio\MiddlewareFactory;
 use Psr\Container\ContainerInterface;

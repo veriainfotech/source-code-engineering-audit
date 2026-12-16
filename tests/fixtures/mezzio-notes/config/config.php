@@ -1,4 +1,5 @@
 <?php
+
 use Laminas\ConfigAggregator\ConfigAggregator;
 
 return (new ConfigAggregator([

@@ -1,11 +1,14 @@
 <?php
+
 namespace Notes\Infrastructure;
 
 use Notes\Domain\NoteRepository;
 
 final class FileNoteRepository implements NoteRepository
 {
-    public function __construct(private string $directory) {}
+    public function __construct(private string $directory)
+    {
+    }
 
     public function save(string $title, string $author): string
     {

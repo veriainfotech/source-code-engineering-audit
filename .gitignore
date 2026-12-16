@@ -1,5 +1,30 @@
-.DS_Store
+# Generated audit output never belongs in the plugin repository
+/audit/
+
+# Eval output
+/evals/results/
+/tests/evals/results/
+
+# Python
 __pycache__/
 *.pyc
-tests/evals/results/
-evals/results/
+
+# Local scratch and caches
+/.dev-tmp/
+*.log
+*.tmp
+.cache/
+
+# Machine-specific and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+.claude/settings.local.json
+
+# Credentials
+.env
+.env.*
+*.pem
+*.key

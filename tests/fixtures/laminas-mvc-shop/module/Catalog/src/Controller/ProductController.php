@@ -1,4 +1,5 @@
 <?php
+
 namespace Catalog\Controller;
 
 use Catalog\Service\ProductService;
@@ -7,7 +8,9 @@ use Laminas\View\Model\JsonModel;
 
 class ProductController extends AbstractActionController
 {
-    public function __construct(private ProductService $products) {}
+    public function __construct(private ProductService $products)
+    {
+    }
 
     public function indexAction(): JsonModel
     {

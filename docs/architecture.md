@@ -1,39 +1,39 @@
 # Plugin architecture
 
-```text
-.claude-plugin/          manifest + single-plugin marketplace definition
-skills/<domain>-audit/   one independently invocable skill per audit domain
-  SKILL.md               orchestration only: arguments, what to load, the passes, self-check
-  references/            domain-specific methodology, checklists, report template
-agents/                  optional read-only subagents
-shared/                  standards common to every audit skill
-tests/fixtures/          small backend applications with known properties
-tests/evals/             end-to-end runner and expectations
-```
+`source-code-engineering-audit` and `source-code-security-audit` have the same layout. A change to the layout is made in both.
 
 ## Where a rule belongs
 
-| Rule | Single source |
-|---|---|
-| Read-only policy, git protocol, the six passes, working at scale | `shared/audit-methodology.md` |
-| What counts as backend | `shared/backend-scope.md` |
-| Severity and confidence | `shared/severity-classification.md` |
-| Arguments, output naming, finding format, evidence rules, language handling | `shared/reporting-standard.md` |
-| Architecture checklist and coverage areas | `skills/architecture-audit/references/architecture-methodology.md` |
-| Proof standards for architectural claims | `skills/architecture-audit/references/evidence-and-findings.md` |
-| Framework checks | `skills/architecture-audit/references/{php-laminas-mezzio,nodejs-nestjs}.md` |
-| Report sections | `skills/architecture-audit/references/report-template.md` |
+| Rule | Single source | Same in both plugins? |
+|---|---|---|
+| Arguments, output location, frontmatter, Finding IDs, statuses, re-audit rules, delivery message | `references/reporting/unified-audit-report-standard.md` | Byte-identical |
+| Sections of report files `00` to `10` | `templates/` | Byte-identical |
+| Orchestration steps | `skills/*/SKILL.md` | Identical except names |
+| What each step means for this domain, including agent selection | `references/methodology/audit-methodology.md`, section "Domain workflow" | Domain-specific |
+| What is in and out of scope | `references/methodology/audit-scope.md` | Domain-specific |
+| Proof standards | `references/methodology/evidence-validation.md` | Domain-specific |
+| Priority calibration | `references/methodology/risk-assessment.md` | Domain-specific |
+| Specialist report files and finding domain details | `references/methodology/reporting-methodology.md` | Domain-specific |
+| Checklists, frameworks, standards | `references/technical/`, `references/frameworks/`, `references/standards/` | Domain-specific |
 
-A rule that would apply unchanged to the database audit goes in `shared/`. A rule that would not goes in the skill's `references/`. Do not restate shared rules in a skill; point to them.
+Do not restate a rule in a second file; point to its source.
 
-## Loading model
+## Skills
 
-`SKILL.md` stays short and loads files on demand through `${CLAUDE_PLUGIN_ROOT}` (shared) and `${CLAUDE_SKILL_DIR}` (skill-local). Framework references are read only after that framework is detected, so a NestJS audit does not spend context on Mezzio pipeline rules.
+- `architecture-audit` performs an initial audit.
+- `architecture-re-audit` reads the audit skill, adds baseline handling and revalidation.
+- `full-audit` holds no audit logic. It runs the audit skills listed in its `SKILL.md`.
+
+All skills set `disable-model-invocation: true` and therefore read each other's `SKILL.md` instead of invoking each other.
 
 ## Subagents
 
-`architecture-reviewer` has only `Read`, `Glob`, `Grep`. The skill may use it for an independent refutation pass on large codebases; small audits verify inline. The report is always written by the main session.
+Every agent has exactly `tools: Read, Grep, Glob`. Reports are always written by the main session. Both plugins have a `findings-validator`.
 
-## Evals
+## Loading model
 
-The runner copies each fixture into a fresh temporary git repository. Expectations live in `tests/evals/cases.json` and are never copied, and fixtures contain no comments hinting at their defects. When adding a fixture, keep both properties.
+Files are loaded on demand through `${CLAUDE_PLUGIN_ROOT}`. Framework references are read only when that framework is present. The `allowed-tools` entries in each skill grant the reads under the plugin directory, including for subagents.
+
+## Roadmap
+
+Possible dedicated skills, none implemented: code quality, database, performance and integration audits. A skill directory is added only when it is implemented and has passing evals, and it is then added to `full-audit`.

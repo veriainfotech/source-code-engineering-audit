@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Middleware;
 
 use Psr\Http\Message\ResponseFactoryInterface;
@@ -11,12 +12,14 @@ final class ApiKeyMiddleware implements MiddlewareInterface
 {
     public function __construct(
         private ResponseFactoryInterface $responses,
-        private string $apiKey,
-    ) {}
+        private string                   $apiKey,
+    )
+    {
+    }
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        if ($this->apiKey === '' || ! hash_equals($this->apiKey, $request->getHeaderLine('X-Api-Key'))) {
+        if ($this->apiKey === '' || !hash_equals($this->apiKey, $request->getHeaderLine('X-Api-Key'))) {
             return $this->responses->createResponse(401);
         }
         return $handler->handle($request);

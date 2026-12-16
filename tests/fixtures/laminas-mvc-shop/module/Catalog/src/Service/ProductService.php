@@ -1,11 +1,14 @@
 <?php
+
 namespace Catalog\Service;
 
 use Catalog\Repository\ProductRepositoryInterface;
 
 class ProductService
 {
-    public function __construct(private ProductRepositoryInterface $repository) {}
+    public function __construct(private ProductRepositoryInterface $repository)
+    {
+    }
 
     public function listAvailable(): array
     {

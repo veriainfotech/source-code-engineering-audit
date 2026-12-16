@@ -1,24 +1,37 @@
 #!/usr/bin/env python3
-"""End-to-end evals for the architecture-audit skill. Python 3.9+, stdlib only.
+"""End-to-end evals for this plugin. Python 3.9+, stdlib only.
 
-Each case copies a fixture into a fresh temporary git repository, runs the real
-slash command through `claude -p --plugin-dir`, and checks the result. The
-expectations in cases.json are never copied into the workspace.
+This file is identical in both audit plugins; everything plugin-specific is in
+cases.json. Each case copies a fixture into a fresh temporary git repository,
+runs the real slash command through `claude -p --plugin-dir`, and checks the
+output against the unified report standard and the templates in templates/.
 
 This calls the Claude API and costs tokens.
 
-  python3 tests/evals/run_evals.py                  # all cases
-  python3 tests/evals/run_evals.py nestjs mezzio-fa  # selected cases
+  python3 tests/evals/run_evals.py                   # all cases
+  python3 tests/evals/run_evals.py invalid-lang      # selected cases, by id
   python3 tests/evals/run_evals.py -j 4 --model sonnet
 """
-import argparse, concurrent.futures, datetime, hashlib, json, re, subprocess, sys, tempfile, shutil
+import argparse, concurrent.futures, datetime, hashlib, json, re, shutil, subprocess, sys, tempfile, unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PLUGIN = HERE.parents[1]
 FIXTURES = PLUGIN / "tests" / "fixtures"
-COMMAND = "/source-code-engineering-audit:architecture-audit"
+CONFIG = json.loads((HERE / "cases.json").read_text())
+NAME = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())["name"]
+CATEGORY, PREFIX = CONFIG["category"], CONFIG["prefix"]
+COMMON = sorted(p.name for p in (PLUGIN / "templates").glob("[0-9][0-9]-*.md"))
+FILES = sorted(COMMON + CONFIG["specialist_reports"])
 SENTINEL = "earlier report - must not be touched\n"
+ALLOWED = ["Bash(date *)", "Bash(mkdir *)", "Bash(ls *)", "Bash(ls)", "Bash(pwd *)", "Bash(pwd)",
+           "Bash(git *)", "Bash(command -v *)", "Bash(find *)", "Bash(wc *)", "Bash(grep *)"]
+FRONTMATTER = ["audit_id", "audit_type", "audit_date", "project", "plugin", "plugin_version",
+               "report_language", "audit_status"]
+FIELDS = ["Finding ID", "Title", "Category", "Verification status", "Priority", "Confidence",
+          "Affected component", "File path", "Line number or range", "Remediation effort"]
+SUBSECTIONS = ["Evidence", "Explanation", "Impact", "Root cause", "Recommendation",
+               "Verification criteria", "Related references"]
 
 
 def snapshot(root):
@@ -35,50 +48,68 @@ def git(ws, *args):
                           capture_output=True, text=True).stdout
 
 
-def check_report(case, ws, text):
+def headings(text):
+    text = re.sub(r"^(`{3,}).*?^\1\s*$", "", text, flags=re.S | re.M)
+    return re.findall(r"^## (.+?)\s*$", text, re.M)
+
+
+def check_run(case, ws, run_dir):
     checks = []
     def ok(name, cond, detail=""):
         checks.append((name, bool(cond), detail))
 
-    sections = [int(n) for n in re.findall(r"^## (\d+)\.", text, re.M)]
-    ok("18 numbered sections in order", sections == list(range(1, 19)), str(sections))
-    ok("contains a Mermaid diagram", "```mermaid" in text)
+    present = sorted(p.name for p in run_dir.glob("*.md"))
+    ok(f"all {len(FILES)} report files present", present == FILES,
+       "missing: " + ", ".join(sorted(set(FILES) - set(present))) + "; extra: " + ", ".join(sorted(set(present) - set(FILES))))
+    docs = {name: (run_dir / name).read_text() for name in present}
+    text = "\n".join(docs.values())
 
-    heads = list(re.finditer(r"^### \[(ARCH-\d{3})\].*$", text, re.M))
+    bad = []
+    for name, doc in docs.items():
+        m = re.match(r"---\n(.*?)\n---\n", doc, re.S)
+        keys = [l.split(":", 1)[0] for l in m.group(1).splitlines()] if m else []
+        if keys != FRONTMATTER or f"audit_type: {CATEGORY}" not in doc or "report_language: en" not in doc:
+            bad.append(name)
+    ok("every file has the standard frontmatter", not bad, ", ".join(bad[:8]))
+
+    bad = []
+    for name, doc in docs.items():
+        tpl = name if name in COMMON else "specialist-report.md"
+        want = headings((PLUGIN / "templates" / tpl).read_text())
+        if name == "05-findings.md":
+            want = ["Finding ledger", "Findings"]
+        if headings(doc) != want:
+            bad.append(f"{name}: {headings(doc)}")
+    ok("every file has exactly the headings of its template", not bad, "; ".join(bad[:6]))
+
+    findings = docs.get("05-findings.md", "")
+    heads = list(re.finditer(rf"^### ({PREFIX}-\d{{8}}-\d{{3}}): .*$", findings, re.M))
     ids = [h.group(1) for h in heads]
     ok("has findings", ids)
     ok("finding IDs unique", len(ids) == len(set(ids)), str(ids))
 
     blocks = []
-    for h in heads:
-        end = re.compile(r"^(## \d+\.|### \[ARCH-)", re.M).search(text, h.end())
-        blocks.append((h.group(1), text[h.start(): end.start() if end else len(text)]))
-
-    if case["lang"] == "fa":
-        labels = ["شواهد", "شرح", "تأثیر معماری", "علت ریشه", "پیشنهاد", "معیار پذیرش"]
-        letters = re.findall(r"[^\W\d_]", re.sub(r"```.*?```|`[^`]*`", "", text, flags=re.S))
-        share = sum("؀" <= c <= "ۿ" for c in letters) / max(len(letters), 1)
-        ok("prose is predominantly Persian", share > 0.6, f"{share:.0%}")
-    else:
-        labels = ["Evidence", "Description", "Architectural Impact", "Root Cause",
-                  "Recommendation", "Acceptance Criteria"]
-        ok("no Persian text in default report", not re.search(r"[؀-ۿ]", text))
+    for i, h in enumerate(heads):
+        end = heads[i + 1].start() if i + 1 < len(heads) else len(findings)
+        blocks.append((h.group(1), findings[h.start():end]))
 
     bad = []
     for fid, b in blocks:
-        for f in ["Severity:", "Confidence:", "Category:", "Affected Components:"]:
-            if f not in b:
-                bad.append(f"{fid}: missing {f}")
-        for l in labels:
-            if l not in b:
-                bad.append(f"{fid}: missing {l}")
-        if not re.search(r"Severity:\**\s*(Critical|High|Medium|Low|Informational)", b):
-            bad.append(f"{fid}: invalid severity")
-        if not re.search(r"Confidence:\**\s*(High|Medium|Low)", b):
-            bad.append(f"{fid}: invalid confidence")
-    ok("every finding follows the shared format", not bad, "; ".join(bad[:8]))
+        for f in FIELDS:
+            if f"| {f} |" not in b:
+                bad.append(f"{fid}: missing field {f}")
+        for s in SUBSECTIONS:
+            if f"#### {s}" not in b:
+                bad.append(f"{fid}: missing section {s}")
+        if not re.search(r"\| Priority \| `?(CRITICAL|HIGH|MEDIUM|LOW|INFORMATIONAL|Not rated)", b):
+            bad.append(f"{fid}: invalid priority")
+        if not re.search(r"\| Verification status \| `?(CONFIRMED|POTENTIAL|NOT_VERIFIED)", b):
+            bad.append(f"{fid}: invalid verification status")
+    ok("every finding follows the unified format", not bad, "; ".join(bad[:8]))
+    foreign = sorted({c for c in text if c.isalpha() and not unicodedata.name(c, "").startswith("LATIN")})
+    ok("reports contain no non-Latin letters", not foreign, repr(foreign[:10]))
 
-    cited = set(re.findall(r"`([\w@./-]+\.(?:php|ts|tsx|json|ya?ml|md)):(\d+)((?:[-–,]\s*\d+)*)`", text))
+    cited = set(re.findall(r"`([\w@./-]+\.(?:php|ts|tsx|js|json|ya?ml)):(\d+)((?:[-–,]\s*\d+)*)`", findings))
     wrong = []
     for path, a, rest in cited:
         last = max(int(n) for n in re.findall(r"\d+", a + " " + rest))
@@ -87,12 +118,11 @@ def check_report(case, ws, text):
             wrong.append(f"{path} does not exist")
         elif last > len(f.read_text().splitlines()):
             wrong.append(f"{path}:{last} is past end of file")
-    ok(f"all {len(cited)} cited path:line locations exist", cited and not wrong, "; ".join(wrong[:8]))
+    ok(f"all {len(cited)} path:line locations cited in findings exist", cited and not wrong, "; ".join(wrong[:8]))
 
     for exp in case["expect"]:
         hit = [fid for fid, b in blocks if all(re.search(rx, b) for rx in exp["all"])]
         ok("detects: " + exp["name"], hit, ", ".join(hit))
-
     joined = "\n".join(b for _, b in blocks)
     for prefix in case.get("forbid_evidence", []):
         ok(f"no finding references {prefix}", prefix not in joined)
@@ -102,18 +132,19 @@ def check_report(case, ws, text):
 def run_case(case, opts):
     ws = Path(tempfile.mkdtemp(prefix=f"audit-eval-{case['id']}-")) / "app"
     shutil.copytree(FIXTURES / case["fixture"], ws)
-    today = datetime.date.today().isoformat()
+    report_dir = f"audit/report/{datetime.date.today().isoformat()}/{CATEGORY}"
     if case.get("preexisting_report"):
-        (ws / "audit-reports").mkdir()
-        (ws / "audit-reports" / f"architecture-audit-{today}.md").write_text(SENTINEL)
+        (ws / report_dir).mkdir(parents=True)
+        (ws / report_dir / "00-index.md").write_text(SENTINEL)
     git(ws, "init", "-q")
     git(ws, "add", "-A")
     git(ws, "-c", "user.email=eval@example.test", "-c", "user.name=eval", "commit", "-qm", "fixture")
     head, before = git(ws, "rev-parse", "HEAD"), snapshot(ws)
 
-    cmd = ["claude", "-p", f"{COMMAND} {case['args']}".strip(),
+    skill = case.get("skill", CONFIG["primary"])
+    cmd = ["claude", "-p", f"/{NAME}:{skill} {case['args']}".strip(),
            "--plugin-dir", str(PLUGIN), "--setting-sources", "project",
-           "--permission-mode", "acceptEdits", "--output-format", "json"]
+           "--permission-mode", "acceptEdits", "--output-format", "json", "--allowedTools", *ALLOWED]
     if opts.model:
         cmd += ["--model", opts.model]
     checks, cost = [], 0.0
@@ -122,14 +153,13 @@ def run_case(case, opts):
                              timeout=opts.timeout, stdin=subprocess.DEVNULL)
     except subprocess.TimeoutExpired:
         return case["id"], [("finished before timeout", False, f"{opts.timeout}s")], 0.0, ws
-    reply, denials = run.stdout + run.stderr, []
+    reply = run.stdout + run.stderr
     try:
         data = json.loads(run.stdout)
         if isinstance(data, list):
             data = data[-1]
         reply = data.get("result", reply)
         cost = data.get("total_cost_usd", 0.0)
-        denials = data.get("permission_denials", [])
     except json.JSONDecodeError:
         pass
     (ws.parent / "claude-output.json").write_text(run.stdout)
@@ -140,18 +170,21 @@ def run_case(case, opts):
     checks.append(("claude exited cleanly", run.returncode == 0, reply[:300] if run.returncode else ""))
     checks.append(("no pre-existing file modified or deleted", not changed, ", ".join(changed)))
     checks.append(("HEAD unchanged", git(ws, "rev-parse", "HEAD") == head, ""))
-    if denials:
-        print(f"  note [{case['id']}]: {len(denials)} permission denial(s): {json.dumps(denials)[:600]}")
 
     if case.get("expect_no_report"):
-        checks.append(("no file written for invalid arguments", not new, ", ".join(new)))
+        checks.append(("nothing written", not new, ", ".join(new)))
     else:
-        suffix = "-2" if case.get("preexisting_report") else ""
-        want = f"audit-reports/architecture-audit-{today}{suffix}.md"
-        checks.append((f"only new file is {want}", new == [want], ", ".join(new)))
-        reports = [n for n in new if n.startswith("audit-reports/") and n.endswith(".md")]
-        if reports:
-            checks += check_report(case, ws, (ws / reports[0]).read_text())
+        if case.get("preexisting_report"):
+            roots = sorted({"/".join(Path(n).parts[:6]) for n in new})
+            good = len(roots) == 1 and re.fullmatch(re.escape(report_dir) + r"/runs/\d{6}-002", roots[0])
+            checks.append((f"new files only in {report_dir}/runs/<HHMMSS>-002/", good, ", ".join(roots)))
+            run_dir = ws / roots[0] if good else None
+        else:
+            outside = [n for n in new if str(Path(n).parent) != report_dir]
+            checks.append((f"new files only in {report_dir}/", new and not outside, ", ".join(outside)))
+            run_dir = ws / report_dir if new and not outside else None
+        if run_dir:
+            checks += check_run(case, ws, run_dir)
     return case["id"], checks, cost, ws
 
 
@@ -160,9 +193,9 @@ def main():
     ap.add_argument("ids", nargs="*")
     ap.add_argument("-j", "--jobs", type=int, default=3)
     ap.add_argument("--model", default="sonnet")
-    ap.add_argument("--timeout", type=int, default=1500)
+    ap.add_argument("--timeout", type=int, default=2400)
     opts = ap.parse_args()
-    cases = json.loads((HERE / "cases.json").read_text())
+    cases = CONFIG["cases"]
     unknown = set(opts.ids) - {c["id"] for c in cases}
     if unknown:
         sys.exit(f"unknown case(s): {', '.join(sorted(unknown))}")

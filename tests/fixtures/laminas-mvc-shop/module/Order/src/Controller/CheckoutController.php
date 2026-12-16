@@ -1,4 +1,5 @@
 <?php
+
 namespace Order\Controller;
 
 use Laminas\Db\Adapter\AdapterInterface;
@@ -10,14 +11,16 @@ class CheckoutController extends AbstractActionController
 {
     public function __construct(
         private AdapterInterface $db,
-        private ReceiptService $receipts,
-    ) {}
+        private ReceiptService   $receipts,
+    )
+    {
+    }
 
     public function placeAction(): JsonModel
     {
-        $customerId = (int) $this->params()->fromPost('customer_id');
-        $productId = (int) $this->params()->fromPost('product_id');
-        $qty = (int) $this->params()->fromPost('qty');
+        $customerId = (int)$this->params()->fromPost('customer_id');
+        $productId = (int)$this->params()->fromPost('product_id');
+        $qty = (int)$this->params()->fromPost('qty');
 
         $product = $this->db->query('SELECT price_cents, stock FROM products WHERE id = ?', [$productId])->current();
         if ($product['stock'] < $qty) {
@@ -26,7 +29,7 @@ class CheckoutController extends AbstractActionController
 
         $total = $product['price_cents'] * $qty;
         if ($qty >= 10) {
-            $total = (int) round($total * 0.9);
+            $total = (int)round($total * 0.9);
         }
 
         $this->db->query('UPDATE products SET stock = stock - ? WHERE id = ?', [$qty, $productId]);

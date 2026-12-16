@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+
 namespace Fulfilment\Inventory\Domain;
 
 use Fulfilment\Billing\Domain\InvoiceIssuer;
@@ -8,7 +9,9 @@ use Psr\Container\ContainerInterface;
 
 final class StockKeeper
 {
-    public function __construct(private PDO $pdo, private ContainerInterface $container) {}
+    public function __construct(private PDO $pdo, private ContainerInterface $container)
+    {
+    }
 
     public function reserve(string $sku, int $qty): void
     {

@@ -1,4 +1,5 @@
 <?php
+
 namespace Order\Factory;
 
 use Order\Service\ReceiptService;

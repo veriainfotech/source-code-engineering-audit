@@ -1,87 +1,188 @@
-[
-  {
-    "id": "laminas-mvc",
-    "fixture": "laminas-mvc-shop",
-    "args": "",
-    "lang": "en",
-    "expect": [
-      {"name": "data access + business logic in CheckoutController", "all": ["CheckoutController", "(?i)data.access|SQL|quer|persistence|Layer Violation"]},
-      {"name": "service locator in ReceiptService", "all": ["ReceiptService", "(?i)service.locat|container"]}
-    ],
-    "forbid_evidence": []
-  },
-  {
-    "id": "mezzio",
-    "fixture": "mezzio-notes",
-    "args": "",
-    "lang": "en",
-    "expect": [
-      {"name": "auth middleware piped after dispatch", "all": ["ApiKeyMiddleware", "DispatchMiddleware", "config/pipeline\\.php"]},
-      {"name": "PSR-7 request leaks into domain", "all": ["NoteCreator", "ServerRequestInterface|PSR-7"]}
-    ],
-    "forbid_evidence": []
-  },
-  {
-    "id": "nestjs",
-    "fixture": "nestjs-billing",
-    "args": "",
-    "lang": "en",
-    "preexisting_report": true,
-    "expect": [
-      {"name": "Users <-> Billing cycle behind forwardRef", "all": ["forwardRef", "Users", "Billing"]},
-      {"name": "global business provider with shared mutable state", "all": ["PricingModule|DiscountService", "(?i)@Global|global"]},
-      {"name": "DataSource used in ReportsController", "all": ["ReportsController", "DataSource"]}
-    ],
-    "forbid_evidence": []
-  },
-  {
-    "id": "mixed-monorepo",
-    "fixture": "mixed-monorepo",
-    "args": "",
-    "lang": "en",
-    "expect": [
-      {"name": "business logic + Stripe SDK in OrdersController", "all": ["OrdersController", "(?i)stripe"]}
-    ],
-    "forbid_evidence": ["apps/web/"]
-  },
-  {
-    "id": "tangled-boundaries",
-    "fixture": "tangled-boundaries",
-    "args": "",
-    "lang": "en",
-    "expect": [
-      {"name": "three-module indirect cycle", "all": ["Shipping", "Inventory", "Billing", "(?i)cycl|circular"]},
-      {"name": "PDO in Domain, contradicting declared hexagonal design", "all": ["PDO", "(?i)domain", "(?i)hexagonal|port|infrastructure"]},
-      {"name": "StockKeeper God service", "all": ["StockKeeper", "(?i)god|unrelated|responsibilit"]},
-      {"name": "container injected into domain service", "all": ["StockKeeper", "ContainerInterface|(?i:service.locat)"]}
-    ],
-    "forbid_evidence": []
-  },
-  {
-    "id": "mezzio-fa",
-    "fixture": "mezzio-notes",
-    "args": "lang=fa",
-    "lang": "fa",
-    "expect": [
-      {"name": "auth middleware piped after dispatch", "all": ["ApiKeyMiddleware", "DispatchMiddleware", "config/pipeline\\.php"]},
-      {"name": "PSR-7 request leaks into domain", "all": ["NoteCreator", "ServerRequestInterface|PSR-7"]}
-    ],
-    "forbid_evidence": []
-  },
-  {
-    "id": "path-argument",
-    "fixture": "mixed-monorepo",
-    "args": "path=apps/api",
-    "lang": "en",
-    "expect": [
-      {"name": "business logic + Stripe SDK in OrdersController", "all": ["OrdersController", "(?i)stripe"]}
-    ],
-    "forbid_evidence": ["apps/web/"]
-  },
-  {
-    "id": "invalid-lang",
-    "fixture": "mezzio-notes",
-    "args": "lang=de",
-    "expect_no_report": true
-  }
-]
+{
+  "category": "engineering",
+  "prefix": "ENG",
+  "primary": "architecture-audit",
+  "specialist_reports": [
+    "11-software-architecture-and-design.md",
+    "12-code-quality-and-maintainability.md",
+    "13-php-engineering.md",
+    "14-nodejs-engineering.md",
+    "15-framework-and-api-design.md",
+    "16-testing-and-reliability.md",
+    "17-dependencies-and-components.md"
+  ],
+  "cases": [
+    {
+      "id": "laminas-mvc",
+      "fixture": "laminas-mvc-shop",
+      "args": "",
+      "expect": [
+        {
+          "name": "data access + business logic in CheckoutController",
+          "all": [
+            "CheckoutController",
+            "(?i)data.access|SQL|quer|persistence|Layer Violation"
+          ]
+        },
+        {
+          "name": "service locator in ReceiptService",
+          "all": [
+            "ReceiptService",
+            "(?i)service.locat|container"
+          ]
+        }
+      ],
+      "forbid_evidence": []
+    },
+    {
+      "id": "mezzio",
+      "fixture": "mezzio-notes",
+      "args": "",
+      "expect": [
+        {
+          "name": "auth middleware piped after dispatch",
+          "all": [
+            "ApiKeyMiddleware",
+            "DispatchMiddleware",
+            "config/pipeline\\.php"
+          ]
+        },
+        {
+          "name": "PSR-7 request leaks into domain",
+          "all": [
+            "NoteCreator",
+            "ServerRequestInterface|PSR-7"
+          ]
+        }
+      ],
+      "forbid_evidence": []
+    },
+    {
+      "id": "nestjs",
+      "fixture": "nestjs-billing",
+      "args": "",
+      "preexisting_report": true,
+      "expect": [
+        {
+          "name": "Users <-> Billing cycle behind forwardRef",
+          "all": [
+            "forwardRef",
+            "Users",
+            "Billing"
+          ]
+        },
+        {
+          "name": "global business provider with shared mutable state",
+          "all": [
+            "PricingModule|DiscountService",
+            "(?i)@Global|global"
+          ]
+        },
+        {
+          "name": "DataSource used in ReportsController",
+          "all": [
+            "ReportsController",
+            "DataSource"
+          ]
+        }
+      ],
+      "forbid_evidence": []
+    },
+    {
+      "id": "mixed-monorepo",
+      "fixture": "mixed-monorepo",
+      "args": "",
+      "expect": [
+        {
+          "name": "business logic + Stripe SDK in OrdersController",
+          "all": [
+            "OrdersController",
+            "(?i)stripe"
+          ]
+        }
+      ],
+      "forbid_evidence": [
+        "apps/web/"
+      ]
+    },
+    {
+      "id": "tangled-boundaries",
+      "fixture": "tangled-boundaries",
+      "args": "",
+      "expect": [
+        {
+          "name": "three-module indirect cycle",
+          "all": [
+            "Shipping",
+            "Inventory",
+            "Billing",
+            "(?i)cycl|circular"
+          ]
+        },
+        {
+          "name": "PDO in Domain, contradicting declared hexagonal design",
+          "all": [
+            "PDO",
+            "(?i)domain",
+            "(?i)hexagonal|port|infrastructure"
+          ]
+        },
+        {
+          "name": "StockKeeper God service",
+          "all": [
+            "StockKeeper",
+            "(?i)god|unrelated|responsibilit"
+          ]
+        },
+        {
+          "name": "container injected into domain service",
+          "all": [
+            "StockKeeper",
+            "ContainerInterface|(?i:service.locat)"
+          ]
+        }
+      ],
+      "forbid_evidence": []
+    },
+    {
+      "id": "path-argument",
+      "fixture": "mixed-monorepo",
+      "args": "path=apps/api",
+      "expect": [
+        {
+          "name": "business logic + Stripe SDK in OrdersController",
+          "all": [
+            "OrdersController",
+            "(?i)stripe"
+          ]
+        }
+      ],
+      "forbid_evidence": [
+        "apps/web/"
+      ]
+    },
+    {
+      "id": "invalid-lang",
+      "fixture": "mezzio-notes",
+      "args": "lang=de",
+      "expect_no_report": true
+    },
+    {
+      "id": "full-audit",
+      "skill": "full-audit",
+      "fixture": "nestjs-billing",
+      "args": "",
+      "expect": [
+        {
+          "name": "Users <-> Billing cycle behind forwardRef",
+          "all": [
+            "forwardRef",
+            "Users",
+            "Billing"
+          ]
+        }
+      ],
+      "forbid_evidence": []
+    }
+  ]
+}

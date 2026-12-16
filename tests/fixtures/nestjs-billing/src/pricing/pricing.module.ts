@@ -1,9 +1,10 @@
-import { Global, Module } from '@nestjs/common';
-import { DiscountService } from './discount.service';
+import {Global, Module} from '@nestjs/common';
+import {DiscountService} from './discount.service';
 
 @Global()
 @Module({
-  providers: [DiscountService],
-  exports: [DiscountService],
+    providers: [DiscountService],
+    exports: [DiscountService],
 })
-export class PricingModule {}
+export class PricingModule {
+}
