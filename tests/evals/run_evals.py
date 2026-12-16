@@ -23,8 +23,15 @@ NAME = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())["name
 CATEGORY, PREFIX = CONFIG["category"], CONFIG["prefix"]
 COMMON = sorted(p.name for p in (PLUGIN / "templates").glob("[0-9][0-9]-*.md"))
 FILES = sorted(COMMON + CONFIG["specialist_reports"])
-SENTINEL = "earlier report - must not be touched\n"
-ALLOWED = ["Bash(date *)", "Bash(mkdir *)", "Bash(ls *)", "Bash(ls)", "Bash(pwd *)", "Bash(pwd)",
+SENTINEL = f"""---
+audit_id: {PREFIX}-{datetime.date.today():%Y%m%d}-001
+audit_status: incomplete
+---
+# Earlier run
+
+Start time: 08:15:30. This file must survive unmodified.
+"""
+ALLOWED = ["Bash(date *)", "Bash(mkdir *)", "Bash(mv *)", "Bash(ls *)", "Bash(ls)", "Bash(pwd *)", "Bash(pwd)",
            "Bash(git *)", "Bash(command -v *)", "Bash(find *)", "Bash(wc *)", "Bash(grep *)"]
 FRONTMATTER = ["audit_id", "audit_type", "audit_date", "project", "plugin", "plugin_version",
                "report_language", "audit_status"]
@@ -165,24 +172,31 @@ def run_case(case, opts):
     (ws.parent / "claude-output.json").write_text(run.stdout)
 
     after = snapshot(ws)
-    new = sorted(set(after) - set(before))
-    changed = sorted(k for k in before if after.get(k) != before[k])
     checks.append(("claude exited cleanly", run.returncode == 0, reply[:300] if run.returncode else ""))
-    checks.append(("no pre-existing file modified or deleted", not changed, ", ".join(changed)))
     checks.append(("HEAD unchanged", git(ws, "rev-parse", "HEAD") == head, ""))
+
+    expected = dict(before)
+    if case.get("preexisting_report"):
+        old = f"{report_dir}/00-index.md"
+        moved = [k for k, h in after.items() if h == before[old]
+                 and re.fullmatch(re.escape(report_dir) + r"/runs/\d{6}-001/00-index\.md", k)]
+        checks.append((f"previous run moved unmodified to {report_dir}/runs/<HHMMSS>-001/", len(moved) == 1, ""))
+        del expected[old]
+        for k in moved:
+            expected[k] = before[old]
+    new = sorted(set(after) - set(expected))
+    changed = sorted(k for k in expected if after.get(k) != expected[k]
+                     and not (case.get("preexisting_report") and k == f"{report_dir}/00-index.md"))
+    checks.append(("no pre-existing file modified or deleted", not changed, ", ".join(changed)))
 
     if case.get("expect_no_report"):
         checks.append(("nothing written", not new, ", ".join(new)))
     else:
-        if case.get("preexisting_report"):
-            roots = sorted({"/".join(Path(n).parts[:6]) for n in new})
-            good = len(roots) == 1 and re.fullmatch(re.escape(report_dir) + r"/runs/\d{6}-002", roots[0])
-            checks.append((f"new files only in {report_dir}/runs/<HHMMSS>-002/", good, ", ".join(roots)))
-            run_dir = ws / roots[0] if good else None
-        else:
-            outside = [n for n in new if str(Path(n).parent) != report_dir]
-            checks.append((f"new files only in {report_dir}/", new and not outside, ", ".join(outside)))
-            run_dir = ws / report_dir if new and not outside else None
+        if case.get("preexisting_report") and f"{report_dir}/00-index.md" in after:
+            new = sorted(set(new) | {f"{report_dir}/00-index.md"})
+        outside = [n for n in new if str(Path(n).parent) != report_dir]
+        checks.append((f"new files only in {report_dir}/", new and not outside, ", ".join(outside)))
+        run_dir = ws / report_dir if new and not outside else None
         if run_dir:
             checks += check_run(case, ws, run_dir)
     return case["id"], checks, cost, ws

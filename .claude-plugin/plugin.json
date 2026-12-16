@@ -1,7 +1,7 @@
 {
   "name": "source-code-engineering-audit",
   "displayName": "Source Code Engineering Audit",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Evidence-based, read-only source code engineering audit and re-audit for PHP and Node.js backends, with validated findings and unified English Markdown reports.",
   "author": {
     "name": "veria"

@@ -4,7 +4,7 @@
 
 A Claude Code plugin for evidence-based, read-only source code **engineering** audits. It reconstructs how a backend is actually built (from code, wiring and configuration, not from what its documentation says), evaluates it, and validates each finding before reporting it. Results are written as English Markdown reports into the audited repository.
 
-- Plugin: `source-code-engineering-audit` (version 0.4.0)
+- Plugin: `source-code-engineering-audit` (version 0.5.0)
 - Marketplace: `veria-engineering`
 - Primary command: `/source-code-engineering-audit:architecture-audit lang=en`
 
@@ -153,10 +153,10 @@ audit/
             ├── 16-testing-and-reliability.md
             ├── 17-dependencies-and-components.md
             └── runs/
-                └── <HHMMSS>-<run-id>/    later runs on the same day, same files
+                └── <HHMMSS>-<run-id>/    earlier runs of the same day, same files
 ```
 
-Files `00` to `10` have the same names and the same section headings in both audit plugins. Files from `11` are specific to this plugin. Earlier reports are never overwritten.
+Files `00` to `10` have the same names and the same section headings in both audit plugins. Files from `11` are specific to this plugin. The newest run is always directly in `engineering/`. Running again on the same day first moves the previous run's reports into `runs/`. Earlier reports are never overwritten or deleted.
 
 ## Unified Reporting Standard
 

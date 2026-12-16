@@ -52,17 +52,27 @@ Reports are written inside the audited application repository, never inside a pl
 
 ### 3.3 Claiming the report directory
 
-`CATEGORY_DIR` is `ROOT/audit/report/DATE/<category>`. Claim the directory before any expensive analysis. Run each
-command as its own call with literal paths.
+`REPORT_DIR` is always `ROOT/audit/report/DATE/<category>`, for every run, including the second and later runs of a day.
+The newest run is always there. The reports of the previous run of that day are first moved, unmodified, into
+`REPORT_DIR/runs/`.
 
-1. If `ROOT/audit`, `ROOT/audit/report`, `ROOT/audit/report/DATE`, `CATEGORY_DIR` or `CATEGORY_DIR/runs` exists as a
+Claim the directory before any expensive analysis. Run each command as its own call with literal paths.
+
+1. If `ROOT/audit`, `ROOT/audit/report`, `ROOT/audit/report/DATE`, `REPORT_DIR` or `REPORT_DIR/runs` exists as a
    symbolic link (`ls -ld`), stop: a link could redirect writes outside the repository.
-2. `mkdir -p ROOT/audit/report/DATE`
-3. `mkdir CATEGORY_DIR` (no `-p`). If it succeeds, this is `REPORT_DIR` and the run number is `001`.
-4. If it failed because the directory exists, this is a repeated run. `mkdir -p CATEGORY_DIR/runs`, list it, and take
-   the run number one higher than the highest existing suffix, starting at `002`. Then
-   `mkdir CATEGORY_DIR/runs/TIME-<run-id>` (no `-p`), where `<run-id>` is the three-digit run number. If that name
-   exists, increment the run number and retry. The directory that is created is `REPORT_DIR`.
+2. `mkdir -p REPORT_DIR`, then list `REPORT_DIR` and, if it exists, `REPORT_DIR/runs`.
+3. The run number of this run is one higher than the highest number already used that day, or `001` if none is used.
+   Used numbers are the suffixes of the directory names in `REPORT_DIR/runs` and the run number in the `audit_id` of
+   `REPORT_DIR/00-index.md`. It has three digits.
+4. If `REPORT_DIR` itself contains report files (`NN-*.md`), they belong to the previous run. Archive them before writing
+   anything:
+   1. Take that run's start time as `HHMMSS` and its run number from its `00-index.md`. If either cannot be read, use
+      `TIME` for the first and `000` for the second.
+   2. `mkdir -p REPORT_DIR/runs`, then `mkdir REPORT_DIR/runs/<HHMMSS>-<run-id>` (no `-p`). If that name exists, add
+      `-2`, `-3` and so on before the run number.
+   3. `mv -n REPORT_DIR/[0-9][0-9]-*.md REPORT_DIR/runs/<HHMMSS>-<run-id>/`
+   4. List `REPORT_DIR`. If any `NN-*.md` file is still there, stop and name it. Never write over it, and never use
+      `rm` or `mv -f` to get past it.
 5. Immediately write `REPORT_DIR/00-index.md` with `audit_status: in_progress`. If the directory or this file cannot be
    created, stop and name the permission that is needed.
 
@@ -73,18 +83,19 @@ audit/
 └── report/
     └── <YYYY-MM-DD>/
         └── <category>/
-            ├── 00-index.md              first run of the day
+            ├── 00-index.md              newest run of the day
             ├── ...
             └── runs/
-                └── <HHMMSS>-<run-id>/   every later run of that day
+                └── <HHMMSS>-<run-id>/   each earlier run of that day
                     ├── 00-index.md
                     └── ...
 ```
 
 ### 3.4 Overwrite protection
 
-Never overwrite, append to, move or delete anything from an earlier run, including its `00-index.md`. The only files a
-run may rewrite are the ones it created itself in its own `REPORT_DIR`.
+Never overwrite, append to, edit or delete anything from an earlier run, including its `00-index.md`. Moving a previous
+run's report files into `runs/` as 3.3 describes is the only operation allowed on them. The only files a run may rewrite
+are the ones it created itself.
 
 ## 4. Report files
 
@@ -272,6 +283,8 @@ domain. CVSS scores and vectors belong only to security findings and are never a
    read for history.
 2. A candidate is valid when its `audit_status` is `completed` or `completed_with_limitations` and its `05-findings.md`
    contains a finding ledger. The baseline is the valid candidate with the latest start time.
+   Claiming the new directory moves a same-day baseline into `runs/` (3.3). After the claim, read the baseline from
+   its new location and record that path.
 3. Every Finding ID in the baseline ledger receives exactly one re-audit status, decided by re-reading the current code.
    A changed or deleted file, a matching filename, a Git diff, a commit message or a previous report's claim is not by
    itself evidence of a fix.

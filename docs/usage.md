@@ -26,7 +26,7 @@ Reports are written under `audit/report/<YYYY-MM-DD>/engineering/` in the Git ro
 ```bash
 claude -p "/source-code-engineering-audit:architecture-audit lang=en" \
   --permission-mode acceptEdits \
-  --allowedTools "Bash(date *)" "Bash(mkdir *)" "Bash(ls *)" "Bash(git *)"
+  --allowedTools "Bash(date *)" "Bash(mkdir *)" "Bash(mv *)" "Bash(ls *)" "Bash(git *)"
 ```
 
 `acceptEdits` lets Claude create the report files without a prompt. It also auto-approves other edits in the working directory, so for unattended runs prefer a clean checkout.

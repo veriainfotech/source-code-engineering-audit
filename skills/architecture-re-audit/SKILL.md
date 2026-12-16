@@ -32,7 +32,7 @@ Resolve `ROOT`, then find the baseline as "Re-audit rules" in the unified standa
 If there is no valid baseline, stop here. Explain that a re-audit needs a previous completed audit, list any rejected candidates with the reason, and suggest `/source-code-engineering-audit:architecture-audit`. Create nothing.
 
 ### Step 2: Report directory
-Claim a new `REPORT_DIR` as "Output location" in the unified standard defines, with category `engineering`.
+Claim a new `REPORT_DIR` as "Output location" in the unified standard defines, with category `engineering`. If the baseline was in that directory, the claim has moved it into `runs/`: read it from there from now on, and name that path as the baseline in the reports and the delivery message.
 
 ### Step 3: Revalidate
 Build the work list from the baseline ledger: every Finding ID, including ones already `FIXED`, which are the regression candidates. Re-read the current code for each and propose exactly one re-audit status with current evidence.
@@ -51,4 +51,4 @@ Write the reports as Step 7 of the audit skill describes, with mode `re-audit`. 
 
 ## Completion criteria
 
-The completion criteria of the audit skill, and: every Finding ID in the baseline ledger has exactly one re-audit status in `10-re-audit-comparison.md`, and earlier report directories are unchanged.
+The completion criteria of the audit skill, and: every Finding ID in the baseline ledger has exactly one re-audit status in `10-re-audit-comparison.md`, and the contents of earlier reports are unchanged.

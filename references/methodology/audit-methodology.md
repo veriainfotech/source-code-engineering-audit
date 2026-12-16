@@ -45,7 +45,7 @@ afterwards.
 1. Before Pass 1, record `git status --porcelain --untracked-files=all` and `git rev-parse --short HEAD`. If this is not
    a git repository, record that.
 2. After writing the reports, run `git status --porcelain --untracked-files=all` again.
-3. The only acceptable difference is the new files inside `REPORT_DIR`. Report pre-existing changes as pre-existing.
+3. The only acceptable differences are the new files inside `REPORT_DIR` and a previous run's reports moved into `REPORT_DIR/runs/`. Report pre-existing changes as pre-existing.
    Report any other difference to the user explicitly and do not try to revert it.
 
 ## The six passes
